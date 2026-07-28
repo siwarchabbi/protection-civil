@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:protection/models/user_model.dart';
+import 'package:protection/utils/constants.dart';
 
 class ProfileService {
-  static const String baseUrl = "http://10.0.2.2:5000/api"; // ⚡ Android emulator
 
   static Future<User> getProfile(String token) async {
     final response = await http.get(

@@ -13,7 +13,7 @@ class _ReclamationPageState extends State<ReclamationPage> {
   final TextEditingController descriptionController = TextEditingController();
   GoogleMapController? mapController;
 
-  // 📍 الموقع الافتراضي (تونس)
+  // Default location (Tunisia)
   LatLng selectedLocation = const LatLng(36.8065, 10.1815);
 
   void _onMapCreated(GoogleMapController controller) {
@@ -26,7 +26,7 @@ class _ReclamationPageState extends State<ReclamationPage> {
     });
   }
 
-  /// 📍 الانتقال إلى موقعي الحالي
+  /// Go to current location
   Future<void> _goToMyLocation() async {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
@@ -48,30 +48,24 @@ class _ReclamationPageState extends State<ReclamationPage> {
       return;
     }
 
-    Position position = await Geolocator.getCurrentPosition(
-      desiredAccuracy: LocationAccuracy.high,
-    );
-
+    Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
     LatLng myLocation = LatLng(position.latitude, position.longitude);
 
     setState(() {
       selectedLocation = myLocation;
     });
 
-    mapController?.animateCamera(
-      CameraUpdate.newCameraPosition(
-        CameraPosition(target: myLocation, zoom: 15),
-      ),
-    );
+    mapController?.animateCamera(CameraUpdate.newCameraPosition(
+      CameraPosition(target: myLocation, zoom: 15),
+    ));
   }
 
-  /// 🚨 إرسال التبليغ
+  /// Send Reclamation
   void _sendReclamation() {
     if (descriptionController.text.trim().isEmpty) {
       _showMessage("يرجى وصف الحادث");
       return;
     }
-
     _showMessage("تم إرسال التبليغ بنجاح ✅");
     descriptionController.clear();
   }
@@ -92,134 +86,118 @@ class _ReclamationPageState extends State<ReclamationPage> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl, // ✅ RTL عربي
+      textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: Colors.grey.shade100,
-
-
-        /// 🔹 BODY
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-
-              /// 🗺️ CARD MAP
-              Card(
-                elevation: 4,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  16 + MediaQuery.of(context).padding.bottom,
                 ),
-                child: SizedBox(
-                  height: 350,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Stack(
-                      children: [
-                        GoogleMap(
-                          onMapCreated: _onMapCreated,
-                          initialCameraPosition: CameraPosition(
-                            target: selectedLocation,
-                            zoom: 12,
-                          ),
-                          onTap: _onTapLocation,
-                          markers: {
-                            Marker(
-                              markerId:
-                              const MarkerId("selectedLocation"),
-                              position: selectedLocation,
-                            ),
-                          },
-                          myLocationEnabled: true,
-                          myLocationButtonEnabled: false,
-                        ),
-
-                        /// 📍 زر موقعي
-                        Positioned(
-                          bottom: 16,
-                          left: 16,
-                          child: FloatingActionButton(
-                            backgroundColor: Colors.red,
-                            onPressed: _goToMyLocation,
-                            child: const Icon(
-                              Icons.my_location,
-                              color: Colors.white, // ✅ icon white
-                            ),
-                          ),
-                        ),
-
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              /// 📝 CARD DESCRIPTION
-              Card(
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        "وصف الحادث",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.red,
+                      /// 🗺️ Map Card
+                      Card(
+                        elevation: 4,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: descriptionController,
-                        maxLines: 5,
-                        decoration: InputDecoration(
-                          hintText: "اكتب تفاصيل الحادث هنا...",
-                          filled: true,
-                          fillColor: Colors.grey.shade100,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
+                        child: SizedBox(
+                          height: 350,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Stack(
+                              children: [
+                                GoogleMap(
+                                  onMapCreated: _onMapCreated,
+                                  initialCameraPosition: CameraPosition(target: selectedLocation, zoom: 12),
+                                  onTap: _onTapLocation,
+                                  markers: {
+                                    Marker(markerId: const MarkerId("selectedLocation"), position: selectedLocation),
+                                  },
+                                  myLocationEnabled: true,
+                                  myLocationButtonEnabled: false,
+                                ),
+                                /// 📍 My location button
+                                Positioned(
+                                  bottom: 16,
+                                  left: 16,
+                                  child: FloatingActionButton(
+                                    backgroundColor: Colors.red,
+                                    onPressed: _goToMyLocation,
+                                    child: const Icon(Icons.my_location, color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
+
+                      const SizedBox(height: 24),
+
+                      /// 📝 Description Card
+                      Card(
+                        elevation: 2,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                "وصف الحادث",
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.red),
+                              ),
+                              const SizedBox(height: 12),
+                              TextField(
+                                controller: descriptionController,
+                                maxLines: 5,
+                                decoration: InputDecoration(
+                                  hintText: "اكتب تفاصيل الحادث هنا...",
+                                  filled: true,
+                                  fillColor: Colors.grey.shade100,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      /// 🚨 Send Button
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.send, color: Colors.white),
+                        label: const Text("إرسال البلاغ", style: TextStyle(color: Colors.white)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: _sendReclamation,
+                      ),
+
+                      const SizedBox(height: 24),
                     ],
                   ),
                 ),
-              ),
-
-              const SizedBox(height: 24),
-
-              /// 🚨 SEND BUTTON
-              ElevatedButton.icon(
-                icon: const Icon(
-                  Icons.send,
-                  color: Colors.white, // ✅ icon white
-                ),
-                label: const Text(
-                  "إرسال البلاغ",
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.white, // ✅ text white
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                onPressed: _sendReclamation,
-              ),
-
-            ],
+              );
+            },
           ),
         ),
       ),

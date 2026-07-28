@@ -11,12 +11,24 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  late Future<User> profileFuture;
+  late Future<User?> profileFuture;
 
   @override
   void initState() {
     super.initState();
-    profileFuture = ProfileService.getProfile(widget.token);
+    print("ProfilePage token: ${widget.token}"); // ✅ debug token
+    profileFuture = _fetchProfile();
+  }
+
+  Future<User?> _fetchProfile() async {
+    try {
+      final user = await ProfileService.getProfile(widget.token);
+      print("Profile fetched: ${user.name}");
+      return user;
+    } catch (e) {
+      print("Error fetching profile: $e");
+      return null;
+    }
   }
 
   @override
@@ -24,95 +36,183 @@ class _ProfilePageState extends State<ProfilePage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: Colors.grey[100],
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          title: const Text(
-            "الملف الشخصي",
-            style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
-          ),
-          iconTheme: const IconThemeData(color: Colors.red),
-        ),
-        body: FutureBuilder<User>(
+        backgroundColor: Colors.grey.shade50,
+        body: FutureBuilder<User?>(
           future: profileFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return Center(
+                child: CircularProgressIndicator(color: Colors.red.shade700),
+              );
             }
-            if (snapshot.hasError) {
-              return const Center(child: Text("خطأ في تحميل البيانات"));
+
+            if (snapshot.hasError || snapshot.data == null) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.error_outline, color: Colors.red.shade700, size: 60),
+                    const SizedBox(height: 16),
+                    const Text("خطأ في تحميل البيانات", style: TextStyle(fontSize: 18)),
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          profileFuture = _fetchProfile();
+                        });
+                      },
+                      child: Text("إعادة المحاولة", style: TextStyle(color: Colors.red.shade700)),
+                    ),
+                  ],
+                ),
+              );
             }
 
             final user = snapshot.data!;
 
-            return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // 🔹 Profile Avatar & Name
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: Colors.red.shade100,
-                    child: const Icon(Icons.person, size: 50, color: Colors.red),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    user.name,
-                    style: const TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _roleText(user.role),
-                    style: TextStyle(color: Colors.grey.shade700, fontSize: 16),
-                  ),
-                  const SizedBox(height: 30),
-
-                  // 🔹 Info Card
-                  Card(
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15)),
-                    elevation: 3,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 16.0, horizontal: 12),
+            return Stack(
+              children: [
+                // 🔹 Header
+                ClipPath(
+                  clipper: _ProfileHeaderClipper(),
+                  child: Container(
+                    height: 280,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Colors.red.shade800, Colors.red.shade400],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: SafeArea(
                       child: Column(
                         children: [
-                          _infoTile(Icons.email, "البريد الإلكتروني", user.email),
-
+                          // 🔹 Back arrow top-left
+                          Align(
+                            alignment: Alignment.topLeft,
+                            child: IconButton(
+                              icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+                              onPressed: () {
+                                Navigator.pop(context);
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          const Text(
+                            "الملف الشخصي",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 40),
+                ),
 
-                  // 🔹 Logout Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red.shade700,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
+                // 🔹 Content
+                SingleChildScrollView(
+                  padding: const EdgeInsets.only(top: 180, left: 24, right: 24),
+                  child: Column(
+                    children: [
+                      // Avatar
+                      Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 4),
+                        ),
+                        child: CircleAvatar(
+                          radius: 60,
+                          backgroundColor: Colors.white,
+                          child: Icon(Icons.person, size: 70, color: Colors.red.shade700),
                         ),
                       ),
-                      onPressed: () {
-                        Navigator.pushReplacementNamed(context, '/login');
-                      },
-                      child: const Text(
-                        "تسجيل الخروج",
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold),
+                      const SizedBox(height: 16),
+
+                      // Name
+                      Text(
+                        user.name,
+                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
                       ),
-                    ),
+
+                      // Role badge
+                      Container(
+                        margin: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          _roleText(user.role),
+                          style: TextStyle(color: Colors.red.shade700, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+
+                      const SizedBox(height: 30),
+
+                      // Info Card
+                      Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 20,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          children: [
+                            _buildInfoRow(Icons.email_outlined, "البريد الإلكتروني", user.email),
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                              child: Divider(height: 1),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 40),
+
+                      // Logout
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.red.shade700,
+                            elevation: 0,
+                            side: BorderSide(color: Colors.red.shade200),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          ),
+                          onPressed: () {
+                            Navigator.pushReplacementNamed(context, '/login');
+                          },
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.logout, color: Colors.red.shade700),
+                              const SizedBox(width: 10),
+                              Text(
+                                "تسجيل الخروج",
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.red.shade700),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 40),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             );
           },
         ),
@@ -120,21 +220,26 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _infoTile(IconData icon, String title, String value) {
+  Widget _buildInfoRow(IconData icon, String title, String value) {
     return Row(
       children: [
-        Icon(icon, color: Colors.red),
-        const SizedBox(width: 12),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade50,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: Colors.red.shade400),
+        ),
+        const SizedBox(width: 16),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title,
-                style:
-                const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            const SizedBox(height: 2),
-            Text(value, style: const TextStyle(fontSize: 15)),
+            Text(title, style: TextStyle(color: Colors.grey.shade600)),
+            const SizedBox(height: 4),
+            Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
           ],
-        )
+        ),
       ],
     );
   }
@@ -148,7 +253,22 @@ class _ProfilePageState extends State<ProfilePage> {
       case 'PROTECTION':
         return "حماية مدنية";
       default:
-        return "";
+        return "مستخدم";
     }
   }
+}
+
+class _ProfileHeaderClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    Path path = Path();
+    path.lineTo(0, size.height - 60);
+    path.quadraticBezierTo(size.width / 2, size.height, size.width, size.height - 60);
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }

@@ -27,22 +27,18 @@ class _SplashScreenState extends State<SplashScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               // Logo or icon
-              Icon(
-                Icons.local_fire_department,
-                size: 100,
-                color: Colors.white,
+              // Replace this:
+
+// With this:
+              Image.asset(
+                'assets/unnamed.png', // <-- path to your asset
+                width: 100,
+                height: 100,
               ),
-              SizedBox(height: 20),
+
 
               // Main title
-              Text(
-                "الحماية المدنية",
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
+
               SizedBox(height: 10),
 
               // Subtitle
